@@ -1,10 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
- <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="UAH">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UAH Lite</title>
@@ -42,6 +38,12 @@ h1{font-size:32px;letter-spacing:-.5px;background:linear-gradient(90deg,#4285f4,
 .me{background:linear-gradient(135deg,#4285f4,#7b4dff);color:#fff}
 #send,#nav .on{background:linear-gradient(135deg,#4285f4,#7b4dff);color:#fff;border-radius:14px}
 #house .av{width:52px;height:52px;box-shadow:0 4px 14px #00000033}
+.me,#send,#nav .on{background:var(--a,#7b4dff)}
+#house{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0;background:none;overflow:visible;flex:none}
+.room{position:relative;height:170px;border-radius:20px;border:1px solid var(--line);overflow:hidden}
+.tag{font-weight:700;font-size:13px;padding:8px}.decor{position:absolute;right:8px;bottom:6px;font-size:26px}
+.floor{position:absolute;inset:32px 52px 56px 6px}
+#house.night .room{filter:brightness(.55) saturate(1.4)}
 </style>
 </head>
 <body>
@@ -108,7 +110,7 @@ if(tab==="Models"){const q=el("input"),f=el("select"),list=el("div");list.style.
 if(tab==="Settings"){const pick=(label,key,opts)=>{const s=el("select");s.append(...opts.map(o=>el("option",o)));s.value=S[key];s.onchange=()=>{S[key]=s.value;save();dark()};add(row(el("span",label),s))};
  add(el("h1","Settings"));pick("Appearance","theme",["auto","light","dark"]);pick("Default workrate","rate",Object.keys(RATE));pick("Default personality","first",P.map(p=>p.name));
  add(el("button","Return key sends: "+(S.enter?"on":"off"),"",()=>{S.enter=!S.enter;save();render()}),el("button","Clear all chats","",()=>{for(const k in chats)delete chats[k];talk=[];recent.length=0;$("status").textContent="Chats cleared"}),
- el("h2","About"),el("p","Ultimate AI Hub 1.0. This lite version uses scripted replies and no AI model. Persona names describe styles made for UAH, not the companies’ real models. Chats are not saved after you close the page."))}
+ el("h2","About"),el("p","Ultimate AI Hub 1.0. This lite version uses scripted replies and no AI model. Persona names describe styles made for UAH, not the companies’ real models. Chats are saved on this device."))}
 }
 const move=b=>{b.style.left=Math.random()*85+"%";b.style.top=8+Math.random()*82+"%"};
 setInterval(()=>document.querySelectorAll("#house button").forEach(move),4000);
@@ -154,6 +156,45 @@ $("send").onclick=()=>{if(busy){halt=true;stopper?.interrupt()}else send()};
 $("input").onkeydown=e=>{if(e.key==="Enter"&&S.enter&&!busy)send()};
 $("rate").onchange=e=>{S.rate=e.target.value;save()};
 ["Home","Chat","Group","House","Models","Settings"].forEach(t=>$("nav").append(el("button",t,"",()=>go(t))));
+[["OpenAI","gpt-oss:open and flexible","1,2"],["Google","Gemma:small, open and friendly","2,3,4"],["Mistral AI","Devstral:a hands-on coding agent","1,2"]].forEach(([dev,n,v])=>{const i=P.findLastIndex(p=>p.dev===dev),[name,style]=n.split(":"),vs=v.split(",");P.splice(i+1,0,{...P[i],name,style,versions:vs,v:vs.at(-1)})});
+S.fav||=[];S.accent||="Violet";S.score||=0;
+const ACC={Violet:"#7b4dff",Blue:"#0a84ff",Pink:"#e5508a",Green:"#1f9d55",Orange:"#e8710a"};
+const paint=()=>document.documentElement.style.setProperty("--a",ACC[S.accent]);
+try{const d=JSON.parse(localStorage.uahChats||"{}");Object.assign(chats,d.chats);talk=d.talk||[];recent.push(...d.recent||[])}catch{}
+const keep=()=>{try{localStorage.uahChats=JSON.stringify({chats,talk,recent})}catch{}};
+setInterval(keep,2000);addEventListener("pagehide",keep);
+const btn=(t,fn)=>el("button",t,"",fn),one=a=>a[Math.random()*a.length|0];
+const star=p=>{const b=btn("",()=>{S.fav=S.fav.includes(p.name)?S.fav.filter(n=>n!==p.name):[...S.fav,p.name];save();b.textContent=label()}),label=()=>S.fav.includes(p.name)?"⭐ Favourite":"☆ Add favourite";b.textContent=label();return b};
+RULES.unshift([/weather/i,["I can’t check the weather, but I hope it’s sunny where you are."]],[/sad|tired|stressed/i,["Sorry you’re feeling that way. A short break or a chat with a friend might help."]],[/food|hungry/i,["Pizza or tacos? Choose wisely."]],[/music|song/i,["What have you had on repeat lately?"]]);
+const baseProfile=profile;profile=p=>{baseProfile(p);add(star(p))};
+const TRIVIA=[["Which planet is the largest?",["Jupiter","Saturn","Neptune"]],["How many legs does a spider have?",["8","6","10"]],["What is the capital of Japan?",["Tokyo","Kyoto","Osaka"]],["Which gas do plants absorb?",["Carbon dioxide","Oxygen","Helium"]],["How many sides has a hexagon?",["6","5","8"]],["What is the largest ocean?",["Pacific","Atlantic","Indian"]]];
+function play(){
+ add(el("h1","Play"));
+ const out=el("div","Pick a game!","msg"),set=(t,...b)=>{out.textContent=t;const r=row(...b);r.style.marginTop="8px";out.append(r)};
+ const trivia=()=>{const[q,a]=one(TRIVIA);set(q+"  (Score "+S.score+")",...[...a].sort(()=>Math.random()-.5).map(x=>btn(x,()=>{const ok=x===a[0];if(ok){S.score++;save()}set(ok?"✅ Correct!":"❌ It was "+a[0],btn("Next",trivia))})))};
+ const rps=()=>set("Choose:",...["🪨","📄","✂️"].map((x,i,a)=>btn(x,()=>{const c=Math.random()*3|0;set(`You ${x} vs ${a[c]}: ${["Draw","You win!","You lose"][(i-c+3)%3]}`,btn("Again",rps))})));
+ const wyr=()=>set("Would you rather…",...one([["Fly","Be invisible"],["Live by the sea","Live in the mountains"],["Never need sleep","Never need food"],["See the past","See the future"]]).map(x=>btn(x,()=>set("Nice choice: "+x,btn("Another",wyr)))));
+ add(row(btn("🧠 Trivia",trivia),btn("✂️ Rock paper scissors",rps),btn("🤔 Would you rather",wyr),btn("🎱 Magic 8 ball",()=>set("🎱 "+one(["Yes","No","Maybe","Definitely","Ask again later"])))),out,el("h2","⚔️ Compare two personas"));
+ const sel=n=>{const s=el("select");s.append(...P.map(p=>el("option",p.name)));s.value=n;return s};
+ const a=sel("GPT"),b=sel("Claude Sonnet"),q=el("input");q.placeholder="Ask both";
+ add(row(a,b),q,btn("Compare",async()=>{const t=q.value.trim();if(!t)return;bubble(msg("user",t));for(const s of[a,b])await reply(find(s.value),[],[{role:"user",content:t}])}))}
+function house(){
+ $("view").textContent="";let night=false;
+ const h=el("div");h.id="house";
+ const decor=["🛋️🪴","🖥️📚","🧪🔬","🚀🌌","🛝🌿","🐠🫧","🥐🎨","🍵🎋","🌙🔭","🖨️☕"];
+ DATA.forEach(([dev],i)=>{const list=P.filter(p=>p.dev===dev),r=el("div","","room"),f=el("div","","floor");r.style.background=list[0].color+"26";
+  r.append(el("div",dev,"tag"),el("div",decor[i],"decor"),f);
+  [...list].sort(()=>Math.random()-.5).slice(0,3).forEach(p=>{const c=el("button",p.icon,"av",()=>{card2.textContent="";card2.append(row(av(p),el("b",p.name)),el("div",one(["Welcome to my room!","Fancy a chat?","I was just thinking about you.","Nice to see a visitor!"])),row(btn("Chat",()=>open(p)),btn("Profile",()=>profile(p))));card2.scrollIntoView({block:"nearest"})});c.ariaLabel=p.name;c.style.background="var(--card)";logo(c,p);move(c);f.append(c)});h.append(r)});
+ const card2=el("div","Tap a character to say hello.","msg");
+ add(row(el("h1","AI Tech House"),btn("🌗 Day / night",()=>{night=!night;h.classList.toggle("night",night)})),card2,h)}
+const baseRender=render;render=()=>{baseRender();keep();
+ if(tab==="Play")play();
+ if(tab==="House")house();
+ if(tab==="Chat")add(star(who));
+ if(tab==="Home"){const d=P[Math.floor(Date.now()/864e5)%P.length];add(el("h2","🌟 Persona of the day"),card(d),row(btn("🎲 Surprise me",()=>open(one(P))),btn("🎮 Play",()=>go("Play"))));if(S.fav.length)add(el("h2","⭐ Favourites"),...S.fav.map(n=>card(find(n),()=>open(find(n)))))}
+ if(tab==="Settings"){const s=el("select");s.append(...Object.keys(ACC).map(k=>el("option",k)));s.value=S.accent;s.onchange=()=>{S.accent=s.value;save();paint()};add(row(el("span","Colour theme"),s))}};
+$("nav").insertBefore(btn("Play",()=>go("Play")),$("nav").lastChild);
+paint();
 dark();render();
 </script>
 </body>
