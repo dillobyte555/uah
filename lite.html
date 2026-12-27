@@ -1,12 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
- <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="UAH">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UAH</title>
+<title>UAH Lite</title>
 <style>
 :root{color-scheme:light;--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--me:#dfe3ea;--line:#d2d2d7}
 :root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--me:#33363d;--line:#38383a}
@@ -80,7 +77,8 @@ const DATA=[
 ["Mistral AI","#fa520f","🌬️","Mistral Large:elegant and precise","Mistral Small:short and efficient","Magistral:logical and careful","Codestral:a focused coding helper","Mistral Flash:brisk and capable","Mistral Nano:compact and tidy","Ministral:tiny and direct"],
 ["Alibaba","#7b4dff","🐼","Qwen Max:thorough and polite","Qwen Plus:balanced and helpful","Qwen Coder:a practical programmer"],
 ["Moonshot AI","#1f2a5c","🌙","Kimi:patient, friendly and detailed","Kimi Thinking:thoughtful, weighing several angles","Kimi Pro:thorough on complex work","Kimi Flash:fast help for everyday tasks"],
-["Microsoft","#00a4ef","🔷","Phi:a clear, simple teacher","Phi mini:tiny answers in plain words","MAI Thinking:a careful reasoner","MAI Code:a focused programmer"]];
+["Microsoft","#00a4ef","🔷","Phi:a clear, simple teacher","Phi mini:tiny answers in plain words","MAI Thinking:a careful reasoner","MAI Code:a focused programmer"],
+["Perplexity","#1f808d","🔎","Sonar:quick and to the point","Sonar Pro:thorough with follow-ups","Sonar Pro Search:organised like a search summary","Sonar Reasoning Pro:careful step by step logic","Sonar Deep Research:detailed and report-like","R1 1776:frank and analytical","Hydra 1 Flash:fast and light"]];
 const P=DATA.flatMap(([dev,color,icon,...list])=>list.map(x=>{const[name,style]=x.split(":");return{name,style,dev,color,icon}}));
 const V={"GPT": "4o,4.1,5,5.1,5.2,5.4,5.5,5.6,6", "GPT mini": "4o,5,5.4", "GPT Astra": "6,6.2,6.3", "GPT Sol": "5.6,6,6.1,6.2", "GPT Terra": "5.6,6.1", "GPT Luna": "5.6,6", "Claude Opus": "3,4,4.1,4.5,4.6,4.7,4.8,5,5.5,5.6", "Claude Sonnet": "3.5,3.7,4,4.5,4.6,5,5.5,5.6", "Claude Haiku": "3,3.5,4.5,5.5", "Claude Fable": "5,5.2", "Claude Mythos": "Preview,5,5.2", "Gemini Pro": "1.5,2.5,3,3.1", "Gemini Flash": "1.5,2,2.5,3,3.5,3.6,3.8", "Gemini Flash-Lite": "2,2.5,3.1,3.5", "Gemini Argon": "4", "Gemini Carbon": "4", "Gemini Neon": "4", "Gemini Helium": "", "Grok": "3,4,4.3,4.5,4.6,4.7", "Llama": "2,3,3.1,3.3,4", "Muse Spark": "", "Muse Glimmer": "1,1.5", "Muse Wonder": "", "Muse Ember": "1.1", "DeepSeek": "V2,V3,V3.1,V3.2", "DeepSeek R": "1", "DeepSeek Pro": "V4", "DeepSeek Flash": "V4,V4.1", "Mistral Large": "2,3,4", "Mistral Small": "3,3.1", "Magistral": "1,1.2", "Codestral": "25.01,25.08", "Mistral Flash": "5", "Mistral Nano": "5", "Ministral": "3", "Qwen Max": "2.5,3,3.8,4", "Qwen Plus": "3,3.5", "Qwen Coder": "2.5,3", "Kimi": "K2,K2.5,K2.6,K3", "Kimi Thinking": "K2", "Kimi Pro": "K3.1", "Kimi Flash": "K3.2", "Phi": "2,3,3.5,4", "Phi mini": "3,3.5,4", "MAI Thinking": "1", "MAI Code": "2"};
 P.forEach(p=>{p.versions=V[p.name]?V[p.name].split(","):[];p.v=p.versions.at(-1)||""});
@@ -239,9 +237,9 @@ house=()=>{$("view").textContent="";
 setInterval(()=>{const f=document.querySelectorAll("#house .floor"),c=[...document.querySelectorAll("#house .floor button")];if(c.length)one([...f]).append(one(c))},6000);
 const prev=render;render=()=>{prev();
  if(tab==="Chat")chatTools();
- if(tab==="Home"){const hero=el("div","","hero"),q=el("input");q.placeholder="Ask anything…";q.onkeydown=e=>{if(e.key==="Enter"&&q.value.trim()){who=find(S.first);ask(q.value.trim())}};hero.append(el("h2","One hub. Every model."),el("div",P.length+" personas from 10 AI companies"),q);$("view").children[0].after(hero)}
+ if(tab==="Home"){const hero=el("div","","hero"),q=el("input");q.placeholder="Ask anything…";q.onkeydown=e=>{if(e.key==="Enter"&&q.value.trim()){who=find(S.first);ask(q.value.trim())}};hero.append(el("h2","One hub. Every model."),el("div",P.length+" personas from 11 AI companies"),q);$("view").children[0].after(hero)}
  if(tab==="Settings")add(btn("Delete chat history",()=>{threads=[];keepT();$("status").textContent="History deleted"}))};
-const VOICE={OpenAI:["Sure! "," Anything else I can help with?"],Anthropic:["Happy to help. "," Would more detail be useful?"],Google:["Here’s what I’ve got: "," ✨"],xAI:["Alright, no fluff: "," 😎"],Meta:["Hey! "," 🙌"],DeepSeek:["Let’s work through it. "," That’s my conclusion."],"Mistral AI":["Bien. "," Voilà."],Alibaba:["Certainly. "," Glad to assist."],"Moonshot AI":["Of course, take your time. "," 🌙"],Microsoft:["Simply put: "," Hope that’s clear."]};
+const VOICE={Perplexity:["Here’s the short answer: "," (No live web search here.)"],OpenAI:["Sure! "," Anything else I can help with?"],Anthropic:["Happy to help. "," Would more detail be useful?"],Google:["Here’s what I’ve got: "," ✨"],xAI:["Alright, no fluff: "," 😎"],Meta:["Hey! "," 🙌"],DeepSeek:["Let’s work through it. "," That’s my conclusion."],"Mistral AI":["Bien. "," Voilà."],Alibaba:["Certainly. "," Glad to assist."],"Moonshot AI":["Of course, take your time. "," 🌙"],Microsoft:["Simply put: "," Hope that’s clear."]};
 const voice=(p,t,full)=>{const n=p.name;let[a,b]=VOICE[p.dev];
  if(/Haiku|mini|Lite|Nano|Ministral|Luna|Helium/.test(n))return full?t:t.split(/(?<=[.!?])\s/)[0];
  if(/Cod|Devstral/.test(n))a="// on it\n";
