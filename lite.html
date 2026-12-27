@@ -51,6 +51,11 @@ h1{font-size:32px;letter-spacing:-.5px;background:linear-gradient(90deg,#4285f4,
 .col{display:flex;flex-direction:column;gap:8px}
 #nav button::before{display:block;font-size:17px}
 #nav button:nth-child(1)::before{content:"⌂"}#nav button:nth-child(2)::before{content:"✦"}#nav button:nth-child(3)::before{content:"◎"}#nav button:nth-child(4)::before{content:"▦"}#nav button:nth-child(5)::before{content:"☰"}#nav button:nth-child(6)::before{content:"▷"}#nav button:nth-child(7)::before{content:"⚙︎"}
+header{display:flex;gap:12px;align-items:center;padding:8px 12px}
+#drawer{position:fixed;top:0;bottom:0;left:0;width:82%;max-width:330px;background:var(--card);z-index:21;padding:calc(12px + env(safe-area-inset-top)) 12px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;transform:translateX(-105%);transition:transform .25s}
+#drawer.on{transform:none}#drawer button{text-align:left;flex-shrink:0}
+#shade{position:fixed;inset:0;background:#0007;z-index:20;display:none}#shade.on{display:block}
+.edit{display:block;margin-top:6px;font-size:12px;padding:2px 10px;background:#fff3;color:inherit}
 </style>
 </head>
 <body>
@@ -233,6 +238,41 @@ const prev=render;render=()=>{prev();
  if(tab==="Chat")chatTools();
  if(tab==="Home"){const hero=el("div","","hero"),q=el("input");q.placeholder="Ask anything…";q.onkeydown=e=>{if(e.key==="Enter"&&q.value.trim()){who=find(S.first);ask(q.value.trim())}};hero.append(el("h2","One hub. Every model."),el("div",P.length+" personas from 10 AI companies"),q);$("view").children[0].after(hero)}
  if(tab==="Settings")add(btn("Delete chat history",()=>{threads=[];keepT();$("status").textContent="History deleted"}))};
+const VOICE={OpenAI:["Sure! "," Anything else I can help with?"],Anthropic:["Happy to help. "," Would more detail be useful?"],Google:["Here’s what I’ve got: "," ✨"],xAI:["Alright, no fluff: "," 😎"],Meta:["Hey! "," 🙌"],DeepSeek:["Let’s work through it. "," That’s my conclusion."],"Mistral AI":["Bien. "," Voilà."],Alibaba:["Certainly. "," Glad to assist."],"Moonshot AI":["Of course, take your time. "," 🌙"],Microsoft:["Simply put: "," Hope that’s clear."]};
+const voice=(p,t,full)=>{const n=p.name;let[a,b]=VOICE[p.dev];
+ if(/Haiku|mini|Lite|Nano|Ministral|Luna|Helium/.test(n))return full?t:t.split(/(?<=[.!?])\s/)[0];
+ if(/Cod|Devstral/.test(n))a="// on it\n";
+ else if(/OpenAI o|DeepSeek R|Thinking|Magistral|QwQ/.test(n))a="Thinking it over… ";
+ else if(/Fable/.test(n))a="Picture this: ";
+ else if(/Mythos/.test(n))a="Now that’s interesting. ";
+ if(/Opus|Pro\b|Max/.test(n))b=" Tell me your goal and I can be more specific.";
+ return a+t+b};
+const LIB={Writing:[["Help me start a story","Try this opening: “The last train arrived with every window lit and nobody on board.”"],["Write a polite message","Here’s a template:\nHi [name], I hope you’re well. Could you help me with [request]? Thank you!"]],
+Study:[["Give me study tips","1. Study in 25 minute blocks.\n2. Test yourself instead of rereading.\n3. Sleep on it."],["Help me plan revision","List your topics, start with the weakest, and review each again two days later."]],
+Ideas:[["Give me a weekend idea","Visit somewhere in your town you’ve never been and try one new food."],["Suggest a project","Make a tiny photo journal: one picture a day for two weeks."]],
+Fun:[["Tell me a riddle","What has keys but can’t open locks? A piano."],["Tell me a joke","Why did the phone wear glasses? It lost its contacts."]]};
+reply=async(p,messages,h)=>{if(!busy)halt=false;
+ const q=[...h].reverse().find(m=>m.role==="user")?.content||"",lib=Object.values(LIB).flat().find(x=>x[0]===q),hit=RULES.find(r=>r[0].test(q));
+ const dots=el("div","● ● ●","msg typing");add(dots);await new Promise(r=>setTimeout(r,500));dots.remove();if(halt)return;
+ let text=voice(p,lib?lib[1]:hit?pick(hit[1]):"That’s beyond my script. Try the prompt library in the ☰ menu.",!!lib);
+ if(!lib&&(S.rate==="High"||S.rate==="Max"))text+="\nWhat would you like next?";
+ const m=msg("assistant","",p.name),out=bubble(m).querySelector("span");
+ for(const w of text.split(/(\s+)/)){if(halt)break;m.content+=w;out.textContent=m.content;$("view").scrollTop=1e9;await new Promise(r=>setTimeout(r,30))}
+ h.push(m)};
+const baseBubble=bubble;bubble=m=>{const d=baseBubble(m),h=chats[who.name];
+ if(tab==="Chat"&&m.role==="user"){const b=btn("✎ Edit",()=>{const i=h.indexOf(m);if(busy||i<0)return;h.splice(i);render();$("input").value=m.content;$("input").focus()});b.className="edit";b.addEventListener("click",e=>e.stopPropagation());d.append(b)}return d};
+function library(){$("view").textContent="";$("bar").style.display="none";add(el("h1","Prompt library"));
+ for(const[c,list]of Object.entries(LIB))add(el("h2",c),...list.map(x=>btn(x[0],()=>ask(x[0]))))}
+const drawer=el("div"),shade=el("div");drawer.id="drawer";shade.id="shade";
+const close=()=>{drawer.classList.remove("on");shade.classList.remove("on")};shade.onclick=close;
+const item=(t,fn)=>btn(t,()=>{if(busy)return;close();fn()});
+function openMenu(){drawer.textContent="";
+ drawer.append(el("h2","Ultimate AI Hub"),item("＋ New chat",()=>{archive();go("Chat")}),item("📚 Prompt library",library),item("🕘 All history",history),el("h2","Recent chats"));
+ const h=chats[who.name];if(h?.length)drawer.append(item(who.name+": "+h[0].content.slice(0,30),()=>go("Chat")));
+ threads.slice(0,12).forEach(t=>drawer.append(item(t.name+": "+t.title,()=>{who=find(t.name);archive();threads.splice(threads.indexOf(t),1);chats[who.name]=t.msgs;keepT();go("Chat")})));
+ drawer.classList.add("on");shade.classList.add("on")}
+const top1=el("header");top1.append(btn("☰",openMenu),el("b","Ultimate AI Hub"));document.body.prepend(top1);document.body.append(shade,drawer);
+[["Meta","Llama Scout:light and quick to explore","4"],["Meta","Llama Maverick:a confident all-rounder","4"],["Meta","Muse Wonder Full:patient with big projects",""],["OpenAI","GPT Ada:precise and thoughtful",""],["xAI","Grok Build:a blunt coding partner","0.1"],["Microsoft","MAI Cyber:careful about online safety","2"]].forEach(([dev,n,v])=>{const i=P.findLastIndex(p=>p.dev===dev),[name,style]=n.split(":");P.splice(i+1,0,{...P[i],name,style,versions:v?[v]:[],v})});
 dark();render();
 </script>
 </body>
